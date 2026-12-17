@@ -7,7 +7,8 @@
 # offset set: how many cells lie within a given distance varies from cell to cell.
 
 @inline _ball_radius(b::Stencils.MetricBall) = Stencils.radius(b)
-@inline _ball_radius(r::Real) = r ≥ 0 ? r : throw(ArgumentError("a search radius must be ≥ 0, got $r"))
+# A fixed message: device kernels compile this, and a kernel builds no string.
+@inline _ball_radius(r::Real) = r ≥ 0 ? r : throw(ArgumentError("a search radius must be ≥ 0"))
 
 # Index half-width covering physical distance `r` when one index step spans at least `s`: a cell more
 # than `w` steps out is then at least `w·s ≥ r` away. Clamped to the axis. A degenerate direction —

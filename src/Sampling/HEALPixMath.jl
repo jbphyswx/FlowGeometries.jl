@@ -385,9 +385,12 @@ pix2ang(nside::Integer, pix::Integer; kwargs...) = pix2ang(Float64, nside, pix; 
 pix2ang(::Type{T}, nside::Integer, pix::Integer; scheme::RingScheme = Ring()) where {T<:AbstractFloat} =
     _pix2ang(Int(nside), Int(pix), scheme, T)
 
+# A pixel decoder runs inside device kernels, which build no string, so its range error is a fixed message.
+@noinline _pixel_out_of_range() = throw(ArgumentError("HEALPix pixel index outside 0:(npix - 1)"))
+
 @inline function _pix2ang(ns::Int, p::Int, scheme::RingScheme, ::Type{T}) where {T<:AbstractFloat}
     npix = healpix_npix(ns)
-    0 ≤ p < npix || throw(ArgumentError("HEALPix pixel $p out of range 0:$(npix - 1)"))
+    0 ≤ p < npix || _pixel_out_of_range()
     ring = _pix2ring_index(ns, p, scheme)
     return _healpix_pix2ang_ring(ns, ring, T)
 end
@@ -401,7 +404,7 @@ rounding near a pole.
 """
 @inline function _pix2lonlat(::Type{T}, ns::Int, p::Int, scheme::RingScheme) where {T<:AbstractFloat}
     npix = healpix_npix(ns)
-    0 ≤ p < npix || throw(ArgumentError("HEALPix pixel $p out of range 0:$(npix - 1)"))
+    0 ≤ p < npix || _pixel_out_of_range()
     ring, ϕ = _healpix_ring_phi(ns, _pix2ring_index(ns, p, scheme), T)
     return ϕ, _hp_ring_angles(T, ns, ring)[2]
 end

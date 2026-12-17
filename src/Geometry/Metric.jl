@@ -205,19 +205,26 @@ end
 
 @inline wrap_longitude(λ::Real) = wrap_longitude(float(λ))
 
+# 2π as its nearest float `hi` and the remainder `lo = 2π − hi`.
+const _TWO_PI_64 = (Float64(2 * big(π)), Float64(2 * big(π) - Float64(2 * big(π))))
+const _TWO_PI_32 = (Float32(2 * big(π)), Float32(2 * big(π) - Float32(2 * big(π))))
+_two_pi(::Type{Float64}) = _TWO_PI_64
+_two_pi(::Type{Float32}) = _TWO_PI_32
+_two_pi(::Type{T}) where {T<:AbstractFloat} = (T(2 * big(π)), T(2 * big(π) - T(2 * big(π))))
+
 """
     _lon_diff(λ₁, λ₂) -> T
 
-`λ₂ − λ₁` reduced to `[−π, π]`, to the precision of the result. The raw difference is held exactly as
-its rounded value and the rounding error (Knuth's TwoSum), `rem2pi` reduces the rounded value by an
-exact `2π`, and the error is added back, so two longitudes either side of the seam keep the precision of
-the gap between them.
+`λ₂ − λ₁` reduced to `[−π, π]`, as accurate across the `0/2π` seam as beside it: the difference is kept
+exact as `s + e` and `k·2π` is taken off as `k·hi + k·lo`.
 """
 @inline function _lon_diff(λ1::T, λ2::T) where {T<:AbstractFloat}
     s = λ2 - λ1
-    z = s - λ2
-    e = (λ2 - (s - z)) + (-λ1 - z)
-    return rem2pi(s, RoundNearest) + e
+    v = s - λ2
+    e = (λ2 - (s - v)) - (λ1 + v)
+    hi, lo = _two_pi(T)
+    k = round(s / hi)
+    return (s - k * hi) + (e - k * lo)
 end
 
 # ---------------------------------------------------------------------------

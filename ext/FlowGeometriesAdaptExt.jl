@@ -16,12 +16,14 @@ using FlowGeometries.Execution: Execution
 
 @inline _adapt_tuple(to, t::Tuple) = map(x -> Adapt.adapt(to, x), t)
 
-# A field that may be a mask. A `BitArray` moves as an `Array{Bool}` to a target that unpacks bits, and
-# as itself to any other.
+# A field that may be a mask. A `BitArray` moves as itself to a host `Array` target and as an `Array{Bool}` to
+# every other, a device backend or the adaptor a kernel launch moves its arguments with, neither of which reads
+# packed bits.
 @inline _move(to, v) = Adapt.adapt(to, v)
 @inline _move(to, v::BitArray) = Adapt.adapt(to, Execution._unpack_bits(to) ? Array(v) : v)
 
-Execution._unpack_bits(::Any) = false
+Execution._unpack_bits(::Any) = true
+Execution._unpack_bits(::Type{<:Array}) = false
 
 # `SeparableMeasure` is its factors, so adapting it adapts each factor and the device receives
 # `O(∑ Nᵈ)` numbers. `AllActive` holds only a size, so it is already device-safe.

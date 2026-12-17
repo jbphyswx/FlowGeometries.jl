@@ -432,13 +432,14 @@ Test.@testset "A spheroid geodesic ends at the far point, to a few eps at any se
     end
     # And the inverse returns its length and azimuth, from a metre to three quarters of the way to the cut locus,
     # along meridians and over the poles included. The far point's latitude rounds to `eps` absolute, `eps·a` along
-    # the surface, which bounds both.
+    # the surface, which bounds the length; a sideways shift `δ` of the far point turns the azimuth by `δ/m₁₂`, `m₁₂`
+    # the reduced length, `a·|sin(s/a)|` to within the flattening.
     worst_s = worst_α = 0.0
     for (λ1, φ1) in ((0.0, 0.3), (1.0, -0.7), (-1.2, 0.05), (2.0, 1.45), (0.5, -1.5)),
         α in (0.0, 0.4, 1.9, π, 4.0, 5.5), s in (1.0, 1e3, 1e5, 3e6, 1.5e7)
         d, sα, cα = G._geodesic_inverse(spd, (λ1, φ1), G._geodesic_direct(spd, (λ1, φ1), α, s))
         worst_s = max(worst_s, abs(d - s))
-        worst_α = max(worst_α, abs(rem(atan(sα, cα) - α, 2π, RoundNearest)) * s)
+        worst_α = max(worst_α, abs(rem(atan(sα, cα) - α, 2π, RoundNearest)) * a * abs(sin(s / a)))
     end
     Test.@test worst_s < 8eps() * a
     Test.@test worst_α < 8eps() * a

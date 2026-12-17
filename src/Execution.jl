@@ -401,12 +401,20 @@ run_cells(f::F, dims::NTuple{N,Int}, b::CB.AbstractAutoBackend, outs::Written...
     run_cells(f, dims, resolve(b), outs...)
 
 function run_cells(f::F, dims::NTuple{N,Int}, b::CB.AbstractExecutionBackend, outs::Written...) where {F,N}
-    cart = CartesianIndices(dims)
-    run_indices(length(cart), b, outs...) do lin
-        f(@inbounds cart[lin])
+    run_indices(prod(dims), b, outs...) do lin
+        f(_cell_index(dims, lin))
         return nothing
     end
     return nothing
+end
+
+# The Cartesian index of linear index `lin` in an array of size `dims`, by integer division: a device kernel
+# compiles no index lookup, and so no bounds check, for it.
+@inline _cell_index(dims::Tuple, lin::Int) = CartesianIndex(_subscripts(dims, lin - 1))
+@inline _subscripts(::Tuple{}, ::Int) = ()
+@inline function _subscripts(dims::Tuple, r::Int)
+    q, m = divrem(r, first(dims))
+    return (m + 1, _subscripts(Base.tail(dims), q)...)
 end
 
 """
@@ -432,10 +440,8 @@ end
 reduce_cells(f::F, op::O, init, dims::NTuple{N,Int}, b::CB.AbstractAutoBackend) where {F,O,N} =
     reduce_cells(f, op, init, dims, resolve(b))
 
-function reduce_cells(f::F, op::O, init, dims::NTuple{N,Int}, b::CB.AbstractExecutionBackend) where {F,O,N}
-    cart = CartesianIndices(dims)
-    return reduce_indices(lin -> f(@inbounds cart[lin]), op, init, length(cart), b)
-end
+reduce_cells(f::F, op::O, init, dims::NTuple{N,Int}, b::CB.AbstractExecutionBackend) where {F,O,N} =
+    reduce_indices(lin -> f(_cell_index(dims, lin)), op, init, prod(dims), b)
 
 # `op` over `f(I)` at the indices whose last entry lies in `slab`.
 @inline function _reduce_lines(f::F, op::O, init, dims::NTuple{N,Int}, slab) where {F,O,N}
@@ -482,9 +488,8 @@ on_backend(::_HostBackend, x) = x
 on_backend(b::Union{CB.AbstractAutoBackend,_ProcessBackend}, x) = on_backend(local_backend(b), x)
 on_backend(b::CB.AbstractExecutionBackend, _) = _unsupported(b)
 
-# Whether a `BitArray` becomes an `Array{Bool}` before it moves to the Adapt target `to`. The Adapt
-# extension defines the default, `false`, and the KernelAbstractions extension the methods for its
-# backends.
+# Whether a `BitArray` becomes an `Array{Bool}` before it moves to the Adapt target `to`; the Adapt extension
+# defines it.
 function _unpack_bits end
 
 """

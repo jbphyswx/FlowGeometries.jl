@@ -309,7 +309,7 @@ grid's coordinates are per-cell fields, and a pixelization's are a formula of th
 @inline _uniform_flags(grid::AbstractStructuredGrid) =
     map((t, x) -> _wrap_spacing(t, x) === Axes.UniformSpacing(), topology(grid), coordinates(grid))
 @inline function isuniform(grid::AbstractGrid, d::Integer)
-    1 ≤ d ≤ ncoordinates(grid) || throw(ArgumentError("direction $d is outside this grid's directions"))
+    1 ≤ d ≤ ncoordinates(grid) || _direction_out_of_range()
     return false
 end
 @inline isuniform(::AbstractGrid) = false
@@ -393,8 +393,10 @@ Largest gap between consecutive samples along direction `d`, the counterpart of
 # tuple is walked by a recursive tail-split, the same shape as `_checkaxes`. Each branch sees a
 # concretely typed axis and every branch returns the same concrete type, so the result infers and
 # nothing allocates.
-@inline _at_axis(::F, ::Tuple{}, d::Integer) where {F} =
-    throw(ArgumentError("direction $d is outside this grid's directions"))
+@inline _at_axis(::F, ::Tuple{}, d::Integer) where {F} = _direction_out_of_range()
+
+# Direction checks run inside device kernels, which build no string, so the message is fixed.
+@noinline _direction_out_of_range() = throw(ArgumentError("a direction outside this grid's directions"))
 @inline _at_axis(f::F, c::Tuple, d::Integer) where {F} =
     d == 1 ? f(first(c)) : _at_axis(f, Base.tail(c), d - 1)
 
@@ -562,8 +564,7 @@ Whether coordinate direction `d` wraps. See [`topology`](@ref) for the type-leve
 # raises. The read below it is `@inbounds` on a runtime index, which under `--check-bounds=yes` gives a
 # `BoundsError` from an internal and under the default reads out of bounds.
 @inline function _checked_direction(t::Tuple, d::Integer)
-    1 ≤ d ≤ length(t) ||
-        throw(ArgumentError("direction $d is outside this grid's directions"))
+    1 ≤ d ≤ length(t) || _direction_out_of_range()
     return d
 end
 

@@ -294,8 +294,11 @@ function project_out_constant!(Φ::AbstractArray, c::LaplacianCoefficients{N,T};
     ns = c.nullspace
     meas = Execution.on_backend(b, c.measure)
     ns.full && return _project_mean!(Φ, meas, c.total, b, eltype(Φ))
-    perm = Execution.on_backend(b, ns.perm)
-    S = eltype(Φ)
+    return _project_components!(Φ, meas, Execution.on_backend(b, ns.perm), ns, b, eltype(Φ))
+end
+
+# Each closed component's measure-weighted mean removed from its cells, which `perm` lists component after component.
+function _project_components!(Φ, meas, perm, ns, b, ::Type{S}) where {S}
     for k in eachindex(ns.totals)
         o = ns.offsets[k] - 1
         n = ns.offsets[k + 1] - ns.offsets[k]
@@ -546,15 +549,14 @@ measure-weighted mean of its children, `Σ V_J f_J / Σ V_J`, and `prolong_add!`
 the active fine cells it covers. Under the cell measures each is the other's adjoint, which
 [`galerkin_coefficients`](@ref) assumes.
 """
-function restrict!(coarse::AbstractArray, fine::AbstractArray, fc::LaplacianCoefficients{N,T},
+function restrict!(coarse::AbstractArray{S}, fine::AbstractArray, fc::LaplacianCoefficients{N,T},
                    cc::LaplacianCoefficients{N,T};
-                   execution::CB.AbstractExecutionBackend = CB.SerialBackend()) where {N,T}
+                   execution::CB.AbstractExecutionBackend = CB.SerialBackend()) where {S,N,T}
     _check_cells(fine, fc.grid, "fine")
     _check_cells(coarse, cc.grid, "coarse")
     fdims = Grids.size_tuple(fc.grid)
     b = Execution.resolve(execution)
     fmeas, cmeas = Execution.on_backend(b, fc.measure), Execution.on_backend(b, cc.measure)
-    S = eltype(coarse)
     mean = function (I)
         @inbounds begin
             w = cmeas[I]
@@ -598,9 +600,9 @@ end
 coarse cell `I` gets `Σ (V_J b_J + V_J (L x)_J) / Σ V_J` over its active children, `V_J (L x)_J` the flux
 balance over `J`'s faces.
 """
-function restrict_residual!(coarse::AbstractArray, b::AbstractArray, x::AbstractArray,
+function restrict_residual!(coarse::AbstractArray{S}, b::AbstractArray, x::AbstractArray,
                             fc::LaplacianCoefficients{N,T}, cc::LaplacianCoefficients{N,T};
-                            execution::CB.AbstractExecutionBackend = CB.SerialBackend()) where {N,T}
+                            execution::CB.AbstractExecutionBackend = CB.SerialBackend()) where {S,N,T}
     _check_cells(b, fc.grid, "b")
     _check_cells(x, fc.grid, "x")
     _check_cells(coarse, cc.grid, "coarse")
@@ -609,7 +611,6 @@ function restrict_residual!(coarse::AbstractArray, b::AbstractArray, x::Abstract
     fgrid = Execution.on_backend(bk, fc.grid)
     fmeas, cmeas = Execution.on_backend(bk, fc.measure), Execution.on_backend(bk, cc.measure)
     coef, msk = Execution.on_backend(bk, fc.coef), Grids.mask(fgrid)
-    S = eltype(coarse)
     cdims = Grids.size_tuple(cc.grid)
     # The children of a coarse cell strictly inside are strictly inside the fine grid, so their fluxes
     # read their neighbours at fixed offsets.

@@ -164,11 +164,11 @@ function to_planetary!(
 ) where {T<:AbstractFloat}
     b = Execution.resolve(execution)
     src = _frames(grid, b)
-    F = _frame_float(src)
+    zF = zero(_frame_float(src))
     _each_element(_cells(src), length(X), b, _written(X, Y, Z)...) do k, c
         if _frame_active(src, c)
-            p = Geometry._to_cartesian(_triad(src, c), convert(F, _at(u, k, T)), convert(F, _at(v, k, T)),
-                                       convert(F, _at(w, k, T)))
+            p = Geometry._to_cartesian(_triad(src, c), oftype(zF, _at(u, k, T)), oftype(zF, _at(v, k, T)),
+                                       oftype(zF, _at(w, k, T)))
             @inbounds X[k], Y[k], Z[k] = p.x, p.y, p.z
         else
             @inbounds X[k], Y[k], Z[k] = zero(T), zero(T), zero(T)
@@ -193,11 +193,11 @@ function to_local!(
 ) where {T<:AbstractFloat}
     b = Execution.resolve(execution)
     src = _frames(grid, b)
-    F = _frame_float(src)
+    zF = zero(_frame_float(src))
     _each_element(_cells(src), length(u), b, _written(u, v, w)...) do k, c
         if _frame_active(src, c)
-            l = Geometry._from_cartesian(_triad(src, c), convert(F, _at(X, k, T)), convert(F, _at(Y, k, T)),
-                                         convert(F, _at(Z, k, T)))
+            l = Geometry._from_cartesian(_triad(src, c), oftype(zF, _at(X, k, T)), oftype(zF, _at(Y, k, T)),
+                                         oftype(zF, _at(Z, k, T)))
             @inbounds u[k], v[k] = l.λ, l.φ
             _put!(w, k, l.r)
         else
@@ -219,18 +219,17 @@ with no trigonometry per call.
 """
 function tensor_to_local!(
     λλ, φφ, rr, λφ, λr, φr,
-    xx::AbstractArray, yy::AbstractArray, zz::AbstractArray, xy::AbstractArray, xz::AbstractArray, yz::AbstractArray,
+    xx::AbstractArray{T}, yy::AbstractArray, zz::AbstractArray, xy::AbstractArray, xz::AbstractArray, yz::AbstractArray,
     grid::_FrameSource; execution::CB.AbstractExecutionBackend = CB.SerialBackend(),
-)
-    T = eltype(xx)
+) where {T}
     b = Execution.resolve(execution)
     src = _frames(grid, b)
-    F = _frame_float(src)
+    zF = zero(_frame_float(src))
     _each_element(_cells(src), length(xx), b, _written(λλ, φφ, rr, λφ, λr, φr)...) do k, c
         if _frame_active(src, c)
-            t = Geometry._tensor_to_local(_triad(src, c), convert(F, _at(xx, k, T)), convert(F, _at(yy, k, T)),
-                                          convert(F, _at(zz, k, T)), convert(F, _at(xy, k, T)),
-                                          convert(F, _at(xz, k, T)), convert(F, _at(yz, k, T)))
+            t = Geometry._tensor_to_local(_triad(src, c), oftype(zF, _at(xx, k, T)), oftype(zF, _at(yy, k, T)),
+                                          oftype(zF, _at(zz, k, T)), oftype(zF, _at(xy, k, T)),
+                                          oftype(zF, _at(xz, k, T)), oftype(zF, _at(yz, k, T)))
             _put!(λλ, k, t.λλ); _put!(φφ, k, t.φφ); _put!(rr, k, t.rr)
             _put!(λφ, k, t.λφ); _put!(λr, k, t.λr); _put!(φr, k, t.φr)
         else

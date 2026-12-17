@@ -616,8 +616,8 @@ end
 `I`, `V_I` its `fm.volume`, and zero on an inactive cell: the negative adjoint of [`gradient!`](@ref)
 under the cell volume and the face weight `area_op · gap`, so `L = D G` is symmetric.
 """
-function divergence!(δ::AbstractArray, v::NTuple{N,AbstractArray}, fm::FaceMetrics{N,T};
-                     execution::CB.AbstractExecutionBackend = CB.SerialBackend()) where {N,T}
+function divergence!(δ::AbstractArray{S}, v::NTuple{N,AbstractArray}, fm::FaceMetrics{N,T};
+                     execution::CB.AbstractExecutionBackend = CB.SerialBackend()) where {S,N,T}
     _check_cells(δ, fm.grid, "δ")
     _check_faces(v, fm.grid, "v")
     b = Execution.resolve(execution)
@@ -627,7 +627,6 @@ function divergence!(δ::AbstractArray, v::NTuple{N,AbstractArray}, fm::FaceMetr
     meas = m.volume
     area = m.area_op
     σ = m.orientation
-    S = eltype(δ)
     inner = function (I)
         @inbounds δ[I] = ifelse(msk[I], S(_flux_out_inner(v, area, σ, I, Val(N), S) / meas[I]), zero(S))
         return nothing

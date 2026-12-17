@@ -7,5 +7,5 @@ PencilArrays = "0e08944d-e94e-41b1-9406-dcf66b6a9d2e"
 Printf = "de0858da-6303-5e67-8744-51eddeeeb8d7"
 
 [sources]
-ComputationalBackends = {url = "https://github.com/jbphyswx/ComputationalBackends.jl"}
+ComputationalBackends = {rev = "main", url = "https://github.com/jbphyswx/ComputationalBackends.jl"}
 FlowGeometries = {path = ".."}

@@ -19,11 +19,11 @@ SparseArrays = "2f01184e-e22b-5df5-ae63-d93ebab69eaf"
 StaticArrays = "90137ffa-7385-5640-81b9-e52037218182"
 Test = "8dfed614-e22c-5e08-85e1-65c5234f0b40"
 
+[sources]
+ComputationalBackends = {rev = "main", url = "https://github.com/jbphyswx/ComputationalBackends.jl"}
+FlowGeometries = {path = ".."}
+FlowTransformBindings = {rev = "main", url = "https://github.com/jbphyswx/FlowTransformBindings.jl.git"}
+SpectralBackends = {url = "https://github.com/jbphyswx/SpectralBackends.jl.git"}
+
 [extras]
 SpectralBackends = "289ded02-b044-41b2-8b2d-71f2a47755d1"
-
-[sources]
-ComputationalBackends = {url = "https://github.com/jbphyswx/ComputationalBackends.jl"}
-FlowGeometries = {path = ".."}
-FlowTransformBindings = {url = "https://github.com/jbphyswx/FlowTransformBindings.jl.git"}
-SpectralBackends = {url = "https://github.com/jbphyswx/SpectralBackends.jl.git"}
